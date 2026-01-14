@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Professional QR Code Generator</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+:root {
+    --bg:#0e0f13;
+    --panel:#151821;
+    --border:#24283a;
+    --text:#ffffff;
+    --muted:#9aa0b3;
+    --accent:#4f6df5;
+}
+
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    background:var(--bg);
+    font-family:Segoe UI,system-ui,sans-serif;
+    color:var(--text);
+}
+
+.container{
+    display:grid;
+    grid-template-columns:420px 1fr;
+    height:100vh;
+}
+
+.sidebar{
+    background:var(--panel);
+    padding:32px;
+    border-right:1px solid var(--border);
+}
+
+h1{font-size:22px;margin-bottom:6px}
+p{color:var(--muted);font-size:14px;margin-bottom:24px}
+
+.label{font-size:13px;color:var(--muted);margin-bottom:6px;display:block}
+
+input,select,button{width:100%}
+
+input,select{
+    background:#0b0d14;
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px;
+    color:white;
+}
+
+.section{margin-bottom:18px}
+
+button{
+    background:var(--accent);
+    border:none;
+    padding:14px;
+    border-radius:10px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+button.secondary{
+    background:transparent;
+    border:1px solid var(--border);
+    margin-top:10px;
+}
+
+.preview{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.qr-card{
+    background:white;
+    padding:28px;
+    border-radius:18px;
+    position:relative;
+}
+
+#logo{
+    position:absolute;
+    width:64px;
+    height:64px;
+    border-radius:50%;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="sidebar">
+    <h1>QR Generator</h1>
+    <p>Normal & Social Profile QR Codes</p>
+
+    <div class="section">
+        <label class="label">QR Type</label>
+        <select id="qrType" onchange="toggleSocial()">
+            <option value="normal">Normal URL</option>
+            <option value="social">Social Profile</option>
+        </select>
+    </div>
+
+    <div class="section" id="normalSection">
+        <label class="label">Website URL</label>
+        <input type="text" id="url" placeholder="https://example.com">
+    </div>
+
+    <div id="socialSection" style="display:none">
+        <div class="section">
+            <label class="label">Platform</label>
+            <select id="platform">
+                <option value="instagram">Instagram</option>
+                <option value="facebook">Facebook</option>
+            </select>
+        </div>
+
+        <div class="section">
+            <label class="label">Username</label>
+            <input type="text" id="username" placeholder="username">
+        </div>
+    </div>
+
+    <div class="section">
+        <label class="label">QR Color</label>
+        <input type="color" id="color" value="#000000">
+    </div>
+
+    <div class="section">
+        <label class="label">QR Size</label>
+        <input type="range" id="size" min="180" max="360" value="240">
+    </div>
+
+    <div class="section">
+        <label class="label">Change Center Photo (optional)</label>
+        <input type="file" id="logoInput" accept="image/*">
+    </div>
+
+    <button onclick="generateQR()">Generate QR</button>
+    <button class="secondary" onclick="downloadQR()">Download PNG</button>
+</div>
+
+<div class="preview">
+    <div class="qr-card">
+        <div id="qrcode"></div>
+        <img id="logo">
+    </div>
+</div>
+
+</div>
+
+<script>
+let qr;
+
+function toggleSocial(){
+    const type=document.getElementById("qrType").value;
+    document.getElementById("normalSection").style.display=type==="normal"?"block":"none";
+    document.getElementById("socialSection").style.display=type==="social"?"block":"none";
+}
+
+function generateQR(){
+    const type=document.getElementById("qrType").value;
+    const color=document.getElementById("color").value;
+    const size=document.getElementById("size").value;
+    let url="";
+
+    if(type==="normal"){
+        url=document.getElementById("url").value;
+        if(!url) return alert("Enter URL");
+    }else{
+        const platform=document.getElementById("platform").value;
+        const username=document.getElementById("username").value;
+        if(!username) return alert("Enter username");
+
+        url = platform==="instagram"
+            ? `https://instagram.com/${username}`
+            : `https://facebook.com/${username}`;
+
+        // AUTO PROFILE PHOTO
+        const logo=document.getElementById("logo");
+        logo.src=`https://unavatar.io/${platform}/${username}`;
+        logo.style.display="block";
+    }
+
+    document.getElementById("qrcode").innerHTML="";
+    qr=new QRCode(document.getElementById("qrcode"),{
+        text:url,
+        width:size,
+        height:size,
+        colorDark:color,
+        colorLight:"#ffffff",
+        correctLevel:QRCode.CorrectLevel.H
+    });
+}
+
+function downloadQR(){
+    const img=document.querySelector("#qrcode img");
+    if(!img) return alert("Generate QR first");
+    const a=document.createElement("a");
+    a.href=img.src;
+    a.download="qr-code.png";
+    a.click();
+}
+
+document.getElementById("logoInput").addEventListener("change",e=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+        const logo=document.getElementById("logo");
+        logo.src=reader.result;
+        logo.style.display="block";
+    };
+    reader.readAsDataURL(e.target.files[0]);
+});
+</script>
+
+</body>
+</html>
